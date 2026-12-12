@@ -19,4 +19,5 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           TARGET_PRICE: ${{ secrets.TARGET_PRICE }}
+          AWESOMEAPI_KEY: ${{ secrets.AWESOMEAPI_KEY }}
         run: python dollar_bot.py
