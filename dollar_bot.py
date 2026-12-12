@@ -1,0 +1,63 @@
+"""Check the USD/BRL rate once and send a Telegram alert when warranted."""
+
+import math
+import os
+import sys
+
+import requests
+from dotenv import load_dotenv
+
+
+def main():
+    load_dotenv()
+    bot_token = os.getenv("BOT_TOKEN", "").strip()
+    chat_id = os.getenv("CHAT_ID", "").strip()
+    if not bot_token or not chat_id:
+        raise ValueError("BOT_TOKEN and CHAT_ID must be set in the environment or .env")
+    try:
+        target_price = float(os.getenv("TARGET_PRICE", ""))
+    except ValueError as exc:
+        raise ValueError("TARGET_PRICE must be a positive number") from exc
+    if not math.isfinite(target_price) or target_price <= 0:
+        raise ValueError("TARGET_PRICE must be a positive number")
+
+    response = requests.get("https://economia.awesomeapi.com.br/last/USD-BRL", timeout=100)
+    response.raise_for_status()
+    try:
+        quote = response.json()["USDBRL"]
+        current_rate = float(quote["bid"])
+        pct_change = float(quote["pctChange"])
+        if not math.isfinite(current_rate) or current_rate <= 0 or not math.isfinite(pct_change):
+            raise ValueError("Invalid rate")
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ValueError("AwesomeAPI returned an invalid USD/BRL quote") from exc
+
+    if current_rate <= target_price or pct_change <= -1.5:
+        msg = (
+            f"💵 *Dollar Buy Alert!*\n"
+            f"Current USD/BRL: *R$ {current_rate:.4f}*\n"
+            f"Change: {pct_change}%\n"
+            f"Target was: R$ {target_price:.2f}"
+        )
+        response = requests.post(
+            f"https://api.telegram.org/bot{bot_token}/sendMessage",
+            json={"chat_id": chat_id, "text": msg, "parse_mode": "Markdown"},
+            timeout=100,
+        )
+        response.raise_for_status()
+        try:
+            if response.json().get("ok") is not True:
+                raise ValueError("Telegram rejected the alert")
+        except (AttributeError, ValueError) as exc:
+            raise ValueError("Telegram returned an invalid or unsuccessful response") from exc
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (requests.RequestException, ValueError) as exc:
+        # Requests exceptions can include the Telegram URL, which contains the token.
+        print(f"Bot failed: {type(exc).__name__}", file=sys.stderr)
+        if isinstance(exc, ValueError):
+            print(str(exc), file=sys.stderr)
+        sys.exit(1)
