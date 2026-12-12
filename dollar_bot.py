@@ -8,6 +8,13 @@ import requests
 from dotenv import load_dotenv
 
 
+def check_status(response, service):
+    try:
+        response.raise_for_status()
+    except requests.HTTPError as exc:
+        raise ValueError(f"{service} returned HTTP {response.status_code}") from exc
+
+
 def main():
     load_dotenv()
     bot_token = os.getenv("BOT_TOKEN", "").strip()
@@ -22,7 +29,7 @@ def main():
         raise ValueError("TARGET_PRICE must be a positive number")
 
     response = requests.get("https://economia.awesomeapi.com.br/last/USD-BRL", timeout=100)
-    response.raise_for_status()
+    check_status(response, "AwesomeAPI")
     try:
         quote = response.json()["USDBRL"]
         current_rate = float(quote["bid"])
@@ -44,7 +51,7 @@ def main():
             json={"chat_id": chat_id, "text": msg, "parse_mode": "Markdown"},
             timeout=100,
         )
-        response.raise_for_status()
+        check_status(response, "Telegram")
         try:
             if response.json().get("ok") is not True:
                 raise ValueError("Telegram rejected the alert")
