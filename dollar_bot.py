@@ -17,8 +17,8 @@ def check_status(response, service):
 
 
 def fetch_quote():
-    url = "https://economia.awesomeapi.com.br/json/last/USD-BRL?token=sk_e7swLF5VxqYSNzC8pJqdI-UMjCxwUG0ALjEhFOLtMWnLUzzNRoBD8lTnV1Q16"
     api_key = os.getenv("AWESOMEAPI_KEY", "").strip()
+    url = "https://economia.awesomeapi.com.br/json/last/USD-BRL"
     headers = {"x-api-key": api_key} if api_key else {}
     for attempt in range(3):
         response = requests.get(url, headers=headers, timeout=100)
