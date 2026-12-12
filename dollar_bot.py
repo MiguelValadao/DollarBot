@@ -3,6 +3,7 @@
 import math
 import os
 import sys
+import time
 
 import requests
 from dotenv import load_dotenv
@@ -13,6 +14,24 @@ def check_status(response, service):
         response.raise_for_status()
     except requests.HTTPError as exc:
         raise ValueError(f"{service} returned HTTP {response.status_code}") from exc
+
+
+def fetch_quote():
+    url = "https://economia.awesomeapi.com.br/last/USD-BRL"
+    for attempt in range(3):
+        response = requests.get(url, timeout=100)
+        if response.status_code != 429 or attempt == 2:
+            check_status(response, "AwesomeAPI")
+            return response
+        retry_after = response.headers.get("Retry-After")
+        if retry_after is not None:
+            if not retry_after.isdigit() or int(retry_after) > 60:
+                raise ValueError("AwesomeAPI rate limited the request; retry later")
+            delay = max(1, int(retry_after))
+        else:
+            delay = 15 * (attempt + 1)
+        print(f"AwesomeAPI rate limited the request; retrying in {delay} seconds.", file=sys.stderr)
+        time.sleep(delay)
 
 
 def main():
@@ -28,8 +47,7 @@ def main():
     if not math.isfinite(target_price) or target_price <= 0:
         raise ValueError("TARGET_PRICE must be a positive number")
 
-    response = requests.get("https://economia.awesomeapi.com.br/last/USD-BRL", timeout=100)
-    check_status(response, "AwesomeAPI")
+    response = fetch_quote()
     try:
         quote = response.json()["USDBRL"]
         current_rate = float(quote["bid"])
