@@ -2,7 +2,7 @@ name: Dollar Tracker
 
 on:
   schedule:
-    - cron: '*/19 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
 
 jobs:
