@@ -77,7 +77,24 @@ def main():
                 raise ValueError("Telegram rejected the alert")
         except (AttributeError, ValueError) as exc:
             raise ValueError("Telegram returned an invalid or unsuccessful response") from exc
-
+    elif time.localtime().tm_hour == 17 and time.localtime().tm_min == 30:
+        msg = (
+            f"💵 *Today's Update*\n"
+            f"Current USD/BRL: *R$ {current_rate:.4f}*\n"
+            f"Change: {pct_change}%\n"
+            f"Target was: R$ {target_price:.2f}"
+        )
+        response = requests.post(
+            f"https://api.telegram.org/bot{bot_token}/sendMessage",
+            json={"chat_id": chat_id, "text": msg, "parse_mode": "Markdown"},
+            timeout=100,
+        )
+        check_status(response, "Telegram")
+        try:
+            if response.json().get("ok") is not True:
+                raise ValueError("Telegram rejected the alert")
+        except (AttributeError, ValueError) as exc:
+            raise ValueError("Telegram returned an invalid or unsuccessful response") from exc
 
 if __name__ == "__main__":
     try:
